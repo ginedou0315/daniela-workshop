@@ -9,6 +9,7 @@ A playful holiday gift planner, built for the SheCodes *Build a Holiday Gift Pla
 - Add the people you're buying for, each with their own budget
 - Track every gift from **Idea → Bought → Wrapped → Given**; each person is drawn as a present that wraps itself as you go
 - Overall budget meter, per-person budget bars and a countdown to gift day
+- A friendly countdown reminder when you arrive: how many days are left and what is still missing from your list
 - Filters, a one-tap copyable shopping list, undo on delete, and CHF / EUR / USD / GBP
 - "Stuck on someone?" gift ideas by interest
 - Christmas celebrations: fireworks, gift showers and cheers when you add someone, move a gift along, finish a list or plan your budget

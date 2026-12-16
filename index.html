@@ -630,10 +630,38 @@ footer{text-align:center;font-weight:700}
 @keyframes cheer{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}14%{transform:translate(-50%,-50%) scale(1.1) rotate(2deg);opacity:1}24%,80%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}100%{transform:translate(-50%,-90%) scale(.9);opacity:0}}
 .shake{animation:shake .5s ease-in-out}
 @keyframes shake{20%,60%{translate:-7px 0}40%,80%{translate:7px 0}}
+.remind{position:fixed;inset:0;z-index:13;display:grid;place-items:center;padding:70px 16px 16px;background:rgba(10,15,40,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fade .4s}
+.remind[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.rcard{position:relative;width:min(440px,100%);background:linear-gradient(160deg,#fff,#fff3f8 60%,#f2ecff);color:#2a1f3a;border-radius:28px;padding:54px 22px 22px;text-align:center;box-shadow:0 10px 0 #8b5cf6,0 30px 60px -20px rgba(0,0,0,.6)}
+.rcard::before{content:"";position:absolute;inset:0 0 auto;height:12px;border-radius:28px 28px 0 0;background:repeating-linear-gradient(-45deg,#e63950 0 10px,#fff 10px 20px)}
+.rpuff{position:absolute;left:50%;top:-62px;width:80px;height:128px;transform:translateX(-50%)}
+.rkick{margin:0;font-weight:800;color:#e63950;font-size:15px}
+#rTitle{font-family:Fredoka,"Nunito Sans",sans-serif;font-size:clamp(30px,7vw,40px);margin:2px 0 4px;color:#2a1f3a}
+#rDays{color:#e63950;font-size:1.45em}
+.rq{font-weight:700;margin:4px 0 14px;font-size:17px}
+#rList{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;text-align:left}
+#rList li{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 2px 0 #eadcff;font-weight:700}
+#rList .ic{width:22px;height:22px}
+.ract{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ract button{flex:1 1 160px}
+.ract button[hidden]{display:none}
+.ping{animation:ping .9s ease-out}
+@keyframes ping{30%{transform:scale(1.12);box-shadow:0 0 0 6px rgba(255,213,74,.6)}}
 .burst .ic{width:16px;height:16px}
 .burst{position:fixed;left:0;top:0;pointer-events:none;z-index:10;width:16px;height:16px;animation:burst .75s ease-out forwards}
 @keyframes burst{from{transform:translate(var(--x0),var(--y0)) scale(.4) rotate(0)}to{transform:translate(var(--x1),var(--y1)) scale(1) rotate(200deg);opacity:0}}
 </style>
+<div class="remind" id="remind" hidden>
+  <div class="rcard" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+    <svg class="rpuff" viewBox="-30 -92 60 96" aria-hidden="true"><use href="#puff" style="--fur:#ffb8d2"/></svg>
+    <p class="rkick">Christmas countdown</p>
+    <h2 id="rTitle"><b id="rDays"></b> <span id="rUnit">days to go!</span></h2>
+    <p class="rq" id="rQ">Have you got your list? Are you still missing something?</p>
+    <ul id="rList"></ul>
+    <div class="ract"><button class="btn" id="rCheck">Show what's missing</button><button class="cookie" id="rDone">I'm all set</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="undo">Undo</button></div>
 <div class="cf" id="cf"></div>
 
@@ -1046,6 +1074,56 @@ function budgetCheck(b4) {
   return false;
 }
 
+// ---------- Countdown reminder when someone arrives ----------
+function daysLeft() {
+  const t = new Date(), [y, m, d] = (S.day || '').split('-').map(Number);
+  return y ? Math.ceil((new Date(y, m - 1, d) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null;
+}
+// Zoom the card out of (or back into) the "days to gift day" box
+function fromStat(el, back) {
+  if (calm()) return Promise.resolve();
+  const s = $('days').closest('.stat').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const dx = s.left + s.width / 2 - (r.left + r.width / 2), dy = s.top + s.height / 2 - (r.top + r.height / 2);
+  const keys = [{ transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: 0 }, { transform: 'none', opacity: 1 }];
+  return el.animate(back ? keys.reverse() : keys, { duration: back ? 380 : 700, easing: back ? 'ease-in' : 'cubic-bezier(.2,1.25,.4,1)', fill: 'both' }).finished.catch(() => {});
+}
+function remind() {
+  const days = daysLeft(); if (days === null || days < 0) return;
+  try { if (sessionStorage.getItem('dw-reminded')) return; sessionStorage.setItem('dw-reminded', '1'); } catch (e) {}
+  $('rDays').textContent = days === 0 ? 'Today' : days;
+  $('rUnit').textContent = days === 0 ? 'is gift day!' : days === 1 ? 'day to go!' : 'days to go!';
+  const g = all(), buy = g.filter(x => x.s === 0).length, wrap = g.filter(x => x.s === 1).length;
+  const items = [];
+  if (buy) items.push([ICON.snow, `${buy} ${buy === 1 ? 'gift' : 'gifts'} still to buy`]);
+  if (wrap) items.push([ICON.cane, `${wrap} ${wrap === 1 ? 'gift' : 'gifts'} still to wrap`]);
+  S.people.filter(p => !p.gifts.length).slice(0, 2).forEach(p => items.push([ICON.gift, `${esc(p.name || 'Someone')} has no gift ideas yet`]));
+  if (num(S.budget) && sum(g) > num(S.budget)) items.push([ICON.ginger, 'Your plan is over budget']);
+  const ready = !items.length;
+  $('rQ').textContent = ready ? "You're ready for Christmas!" : 'Have you got your list? Are you still missing something?';
+  $('rList').innerHTML = (ready ? [[ICON.tree, "Everything is bought and wrapped. You're a gift-giving star!"]] : items).map(([i, t]) => `<li>${i}<span>${t}</span></li>`).join('');
+  $('rCheck').hidden = ready;
+  const box = $('remind'), card = box.querySelector('.rcard');
+  box.hidden = false; fromStat(card);
+  setTimeout(() => $(ready ? 'rDone' : 'rCheck').focus(), 60);
+  fxSetup();
+  if (!calm()) setTimeout(() => { const r = card.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + 20, ['star', 'snow', 'gift'], 16); }, 550);
+}
+async function closeRemind() {
+  const box = $('remind'); if (box.hidden) return;
+  const card = box.querySelector('.rcard');
+  await fromStat(card, true);
+  box.hidden = true; card.getAnimations().forEach(a => a.cancel());
+  const st = $('days').closest('.stat'); st.classList.remove('ping'); void st.offsetWidth; st.classList.add('ping');
+}
+$('rDone').addEventListener('click', closeRemind);
+$('rCheck').addEventListener('click', async () => {
+  S.filter = all().some(x => x.s === 0) ? '0' : 'all'; save(); render();
+  await closeRemind();
+  $('grid').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+});
+$('remind').addEventListener('click', e => { if (e.target.id === 'remind') closeRemind(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeRemind(); });
+
 function start(data) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -1053,6 +1131,7 @@ function start(data) {
   S.spark = S.spark || 0;
   S.people.forEach(p => { const i = OLD_COLORS.indexOf(p.color); if (i > -1) p.color = COLORS[i]; });
   render();
+  setTimeout(remind, 1400);
 }
 
 window.claude?.hot?.snapshot?.(() => S);
