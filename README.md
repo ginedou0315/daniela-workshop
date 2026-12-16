@@ -11,6 +11,7 @@ A playful holiday gift planner, built for the SheCodes *Build a Holiday Gift Pla
 - Overall budget meter, per-person budget bars and a countdown to gift day
 - Filters, a one-tap copyable shopping list, undo on delete, and CHF / EUR / USD / GBP
 - "Stuck on someone?" gift ideas by interest
+- Christmas celebrations: fireworks, gift showers and cheers when you add someone, move a gift along, finish a list or plan your budget
 - Saved in your browser (localStorage), fully responsive on mobile
 
 ## The village
